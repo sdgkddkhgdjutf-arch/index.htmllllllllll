@@ -1,0 +1,749 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منيو مقهى بريوش توينز | Brioche Twins Menu</title>
+
+  <!-- خط Cairo العربي العصري + Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- مكتبة توليد QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              orange: '#E86F16',
+              orangeDark: '#C45608',
+              brown: '#6B3410',
+              brownDark: '#472108',
+              cream: '#FFF9F3',
+              sand: '#F6ECE2',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* إخفاء شريط التمرير للأقسام مع بقاء التمرير السلس */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* أنماط الطباعة الخاصة بملصق QR للطاولات */
+    @media print {
+      body * { visibility: hidden; }
+      #print-qr-card, #print-qr-card * { visibility: visible; }
+      #print-qr-card {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 100%;
+        max-width: 520px;
+        height: fit-content;
+        box-shadow: none !important;
+        border: 3px solid #E86F16 !important;
+        background: #ffffff !important;
+        padding: 32px !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-brand-cream text-brand-brownDark min-h-screen flex flex-col selection:bg-brand-orange/20">
+
+  <!-- الهيدر الرئيسي -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-brand-sand shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- شعار المقهى SVG + إمكانية رفع شعار مخصص -->
+      <div class="flex items-center gap-3">
+        <div id="logo-container" class="w-14 h-14 rounded-2xl bg-brand-cream border border-brand-sand flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+          <svg id="default-logo-svg" viewBox="0 0 120 75" class="w-12 h-10" aria-label="شعار بريوش توينز">
+            <path d="M14 53 C10 42, 22 25, 38 22 C43 12, 54 9, 60 9 C66 9, 77 12, 82 22 C98 25, 110 42, 106 53 C102 58, 92 57, 86 52 C77 58, 68 58, 60 53 C52 58, 43 58, 34 52 C28 57, 18 58, 14 53 Z" fill="#E86F16" stroke="#6B3410" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M36 24 C34 35, 36 45, 42 52 M60 12 C58 26, 59 41, 60 52 M84 24 C86 35, 84 45, 78 52" fill="none" stroke="#6B3410" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+          <img id="custom-logo-img" src="" alt="شعار مخصص" class="hidden w-full h-full object-contain" />
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-brand-brown tracking-tight">بريوش توينز</h1>
+            <label for="logo-upload" title="رفع شعار مخصص" class="cursor-pointer text-[11px] bg-brand-sand hover:bg-brand-orange/15 text-brand-brown px-2 py-0.5 rounded-full font-semibold transition">
+              تغيير الشعار
+            </label>
+            <input id="logo-upload" type="file" accept="image/*" class="hidden" />
+          </div>
+          <p class="text-[11px] sm:text-xs font-semibold tracking-widest text-brand-orange uppercase" style="font-family: 'Inter', sans-serif;">
+            TWINES CROISSANT
+          </p>
+        </div>
+      </div>
+
+      <!-- أزرار الإجراءات السريعة -->
+      <div class="flex items-center gap-2">
+        <button id="open-qr-btn" type="button" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-brand-sand hover:bg-brand-orange/15 text-brand-brown font-bold text-sm transition active:scale-95">
+          <svg class="w-5 h-5 text-brand-orange" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 4h3v3h-3v-3zm4-4h3v3h-3v-3zm0 4h3v3h-3v-3z"/>
+          </svg>
+          <span class="hidden sm:inline">QR والهاتف</span>
+        </button>
+
+        <button id="open-cart-btn" type="button" class="relative flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-orange hover:bg-brand-orangeDark text-white font-bold text-sm shadow-md shadow-brand-orange/25 transition active:scale-95">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span>السلة</span>
+          <span id="cart-badge" class="bg-white text-brand-orangeDark text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط البحث والأقسام -->
+    <div class="max-w-6xl mx-auto px-4 pb-3 space-y-2.5">
+      <div class="relative">
+        <input id="search-input" type="text" placeholder="ابحث عن صنف... (مثال: بريوش توينز، كريب، ملك شيك، لاتيه)"
+          class="w-full rounded-xl bg-brand-cream border border-brand-sand focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 outline-none py-2.5 pr-10 pl-4 text-sm font-medium transition" />
+        <svg class="w-5 h-5 text-brand-brown/50 absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+        </svg>
+      </div>
+
+      <!-- تبويبات الأقسام -->
+      <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <div id="menu-sections" class="space-y-8"></div>
+
+    <!-- رسالة عدم وجود نتائج -->
+    <div id="empty-state" class="hidden text-center py-16 bg-white rounded-3xl border border-brand-sand">
+      <p class="text-4xl mb-2">🥐</p>
+      <p class="text-lg font-bold text-brand-brown">لا توجد أصناف مطابقة لبحثك</p>
+      <p class="text-sm text-brand-brown/60 mt-1">جرّب كلمة أخرى أو اختر "الكل"</p>
+    </div>
+  </main>
+
+  <!-- تذييل الصفحة -->
+  <footer class="bg-white border-t border-brand-sand py-5 px-4 text-center text-xs text-brand-brown/75">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>مقهى <strong>بريوش توينز</strong> — منيو رقمي تفاعلي</span>
+      <span id="footer-phone-display">رقم الهاتف غير مضبوط بعد</span>
+    </div>
+  </footer>
+
+  <!-- نافذة QR والربط بالهاتف -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl border border-brand-sand space-y-5">
+      <div class="flex items-center justify-between border-b border-brand-sand pb-3">
+        <h2 class="text-lg font-extrabold text-brand-brown">رمز QR والربط بالهاتف</h2>
+        <button id="close-qr-btn" type="button" class="w-9 h-9 rounded-xl bg-brand-sand hover:bg-brand-orange/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- بطاقة QR القابلة للطباعة -->
+      <div id="print-qr-card" class="bg-brand-cream rounded-2xl p-5 border border-brand-sand flex flex-col items-center text-center space-y-3">
+        <p class="text-xs font-bold text-brand-orange uppercase tracking-wider">TWINES CROISSANT</p>
+        <h3 class="text-xl font-extrabold text-brand-brown">امسح للوصول إلى منيو بريوش توينز</h3>
+        <div id="qrcode-box" class="bg-white p-3 rounded-2xl border border-brand-sand shadow-xs"></div>
+        <p id="qr-url-preview" class="text-[11px] text-brand-brown/70 break-all max-w-xs" dir="ltr"></p>
+      </div>
+
+      <!-- إعدادات الرابط والهاتف -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-brand-brown mb-1">رابط المنيو (اختياري - الافتراضي هو الرابط الحالي)</label>
+          <input id="custom-url-input" type="url" placeholder="https://example.com/menu"
+            class="w-full rounded-xl border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-orange" dir="ltr" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-brand-brown mb-1">رقم هاتف المقهى (واتساب / اتصال مع رمز الدولة)</label>
+          <input id="phone-input" type="tel" placeholder="مثال: 218910000000"
+            class="w-full rounded-xl border border-brand-sand px-3 py-2 text-sm outline-none focus:border-brand-orange" dir="ltr" />
+        </div>
+      </div>
+
+      <!-- أزرار الإجراءات -->
+      <div class="grid grid-cols-2 gap-2.5 text-sm font-bold">
+        <button id="save-qr-settings-btn" type="button" class="py-2.5 px-3 rounded-xl bg-brand-brown text-white hover:bg-brand-brownDark transition">
+          حفظ وتحديث QR
+        </button>
+        <button id="copy-link-btn" type="button" class="py-2.5 px-3 rounded-xl bg-brand-sand text-brand-brown hover:bg-brand-orange/15 transition">
+          نسخ الرابط
+        </button>
+        <a id="call-phone-link" href="#" class="py-2.5 px-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-center transition">
+          اتصال مباشر
+        </a>
+        <a id="wa-direct-link" href="#" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-[#25D366] text-white hover:brightness-95 text-center transition">
+          واتساب المقهى
+        </a>
+        <button id="download-qr-btn" type="button" class="py-2.5 px-3 rounded-xl bg-brand-orange text-white hover:bg-brand-orangeDark transition">
+          تحميل QR (PNG)
+        </button>
+        <button id="print-qr-btn" type="button" class="py-2.5 px-3 rounded-xl border-2 border-brand-orange text-brand-orange hover:bg-brand-orange/10 transition">
+          طباعة بطاقة طاولة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- درج سلة الطلبات -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-4 border-b border-brand-sand flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-brand-brown">سلة الطلبات</h2>
+        <button id="close-cart-btn" type="button" class="w-9 h-9 rounded-xl bg-brand-sand hover:bg-brand-orange/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+
+      <div class="p-4 border-t border-brand-sand bg-brand-cream space-y-3">
+        <div class="flex items-center justify-between text-base font-extrabold text-brand-brown">
+          <span>الإجمالي التقديري</span>
+          <span id="cart-total">0</span>
+        </div>
+        <button id="send-whatsapp-order-btn" type="button" class="w-full py-3 rounded-xl bg-[#25D366] hover:brightness-95 text-white font-extrabold text-sm shadow-md transition disabled:opacity-50">
+          إرسال الطلب عبر واتساب
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- شريط إشعار سفلي (Toast) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden bg-brand-brownDark text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    // بيانات المنيو (مع دمج قسم الدونت مرة واحدة بدون تكرار)
+    const MENU_DATA = [
+      {
+        id: 'brioche',
+        name: 'بريوش',
+        icon: '🥐',
+        items: [
+          { name: 'كرفل', price: 15 },
+          { name: 'بريوش نوتيلا', price: 12 },
+          { name: 'بريوش توينز', price: 17 },
+          { name: 'بريوش بستاشيو', price: 15 },
+          { name: 'بريوش لوتس', price: 12 },
+          { name: 'بريوش نوقا', price: 13 },
+          { name: 'بريوش جبنه+عسل+زعتر', price: 14 },
+          { name: 'بريوش زبدة+عسل+مكسرات', price: 10 },
+          { name: 'بريوش ساده', price: 8 },
+          { name: 'بريوش مكس بستاشيو', price: 15 },
+          { name: 'بريوش مكس لوتس', price: 15 },
+          { name: 'بريوش مكس نوقا', price: 15 },
+          { name: 'بريوش مكس كندر', price: 17 },
+          { name: 'بريوش دبي', price: 17 },
+        ],
+      },
+      {
+        id: 'donut',
+        name: 'دونت',
+        icon: '🍩',
+        items: [
+          { name: 'دونت نوتيلا', price: 12 },
+          { name: 'دونت بستاشيو', price: 15 },
+          { name: 'دونت لوتس', price: 12 },
+          { name: 'دونت نوقا', price: 15 },
+        ],
+      },
+      {
+        id: 'cinnamon',
+        name: 'سنابون',
+        icon: '🍥',
+        items: [
+          { name: 'سنابون نوتيلا', price: 20 },
+          { name: 'سنابون بستاشيو', price: 23 },
+          { name: 'سنابون لوتس', price: 20 },
+          { name: 'سنابون نوقا', price: 23 },
+          { name: 'سنابون مكس', price: 25 },
+        ],
+      },
+      {
+        id: 'pastries',
+        name: 'المعجنات',
+        icon: '🥞',
+        items: [
+          { name: 'كريب كلاسيك', price: 30 },
+          { name: 'كريب توينز', price: 35 },
+          { name: 'كريب دبي', price: 30 },
+          { name: 'كريب كندر', price: 45 },
+          { name: 'كريب نوتيلا', price: 25 },
+          { name: 'كريب رول', price: 20 },
+          { name: 'كريب مكس', price: 28 },
+          { name: 'بان كيك 12', price: 20 },
+          { name: 'بان كيك 15', price: 23 },
+          { name: 'بان كيك توينز', price: 28 },
+          { name: 'وفل', price: 25 },
+          { name: 'اختراع', price: 25 },
+        ],
+      },
+      {
+        id: 'hot-drinks',
+        name: 'المشروبات الساخنة',
+        icon: '☕',
+        items: [
+          { name: 'سبسيان', price: 5 },
+          { name: 'سنترا', price: 10 },
+          { name: 'سنترا توينز', price: 15 },
+          { name: 'سنترا تام', price: 22 },
+          { name: 'قهوة عربية', price: 5 },
+          { name: 'قهوة عربية دبل', price: 7 },
+          { name: 'شاهي تونسي', price: 3 },
+          { name: 'كابتشينو إيطالي', price: 8 },
+          { name: 'كابتشينو عمره', price: 5 },
+          { name: 'مكياطة', price: 4 },
+          { name: 'مكياطة دبل', price: 6 },
+          { name: 'نسكافيه', price: 8 },
+          { name: 'نسكافيه تام', price: 14 },
+          { name: 'هوت شوكلت', price: 15 },
+          { name: 'هوت شوكلت', price: 20 },
+          { name: 'ماء', price: 1 },
+        ],
+      },
+      {
+        id: 'addons',
+        name: 'الإضافات',
+        icon: '➕',
+        items: [
+          { name: 'إضافة نوتيلا', price: 4 },
+          { name: 'إضافة لوتس', price: 4 },
+          { name: 'إضافة نوقا', price: 4 },
+          { name: 'إضافة بستاشيو', price: 4 },
+          { name: 'إضافة موز', price: 3 },
+          { name: 'إضافة مكسرات', price: 3 },
+        ],
+      },
+      {
+        id: 'juices',
+        name: 'عصائر',
+        icon: '🍹',
+        items: [
+          { name: 'مانجا', price: 10 },
+          { name: 'فراولة', price: 9 },
+          { name: 'جوافة', price: 10 },
+          { name: 'موز', price: 10 },
+          { name: 'مانجا مكسرات', price: 14 },
+          { name: 'جوافة نعناع', price: 10 },
+          { name: 'ليمون نعناع', price: 10 },
+          { name: 'فروبيه فراولة', price: 12 },
+          { name: 'فروبيه مانجا', price: 12 },
+          { name: 'موز+لوز+تمر', price: 14 },
+          { name: 'أفوكادو', price: 20 },
+          { name: 'أفوكادو تام', price: 25 },
+          { name: 'مانجا 1 لتر', price: 30 },
+          { name: 'فراولة 1 لتر', price: 25 },
+          { name: 'مانجا مكسرات 1 لتر', price: 38 },
+          { name: 'جوافة 1 لتر', price: 25 },
+          { name: 'فروبيه فراولة 1 لتر', price: 35 },
+          { name: 'فروبيه مانجا 1 لتر', price: 35 },
+          { name: 'جوافة مكسرات 1 لتر', price: 38 },
+        ],
+      },
+      {
+        id: 'ice-cream',
+        name: 'مثلجات',
+        icon: '🍨',
+        items: [
+          { name: 'ملك شيك نوتيلا', price: '20-28', sizes: [20, 28] },
+          { name: 'ملك شيك لوتس', price: '20-28', sizes: [20, 28] },
+          { name: 'ملك شيك نوقا', price: '23-30', sizes: [23, 30] },
+          { name: 'ملك شيك بستاشيو', price: '23-30', sizes: [23, 30] },
+          { name: 'ملك شيك أوريو', price: '20-28', sizes: [20, 28] },
+          { name: 'ملك شيك كندر', price: '23-30', sizes: [23, 30] },
+          { name: 'ملك شيك مكس', price: '25-30', sizes: [25, 30] },
+          { name: 'سموذي فراولة', price: 25 },
+          { name: 'سموذي مانجا', price: 25 },
+          { name: 'آيس فرابتشينو', price: 20 },
+          { name: 'موخيتو ريدبول', price: 28 },
+          { name: 'موخيتو مكس فلاي', price: 25 },
+          { name: 'موخيتو سفن', price: 25 },
+          { name: 'آيس كريم', price: 10 },
+          { name: 'آيس كريم', price: 17 },
+          { name: 'آيس كريم شوكولاتة', price: '7-10', sizes: [7, 10] },
+          { name: 'آيس كريم فانيلا', price: '7-10', sizes: [7, 10] },
+          { name: 'سلاش توت', price: '10-20', sizes: [10, 20] },
+          { name: 'سلاش مانجا', price: '10-20', sizes: [10, 20] },
+          { name: 'سلاش مكس', price: '10-20', sizes: [10, 20] },
+          { name: 'فروليتا', price: 20 },
+        ],
+      },
+      {
+        id: 'box',
+        name: 'بوكس',
+        icon: '📦',
+        items: [
+          { name: 'بوكس كبدة', price: 200 },
+          { name: 'بوكس حلو', price: 180 },
+        ],
+      },
+      {
+        id: 'cake',
+        name: 'كيك',
+        icon: '🍰',
+        items: [
+          { name: 'بسبوسة القشطة', price: 7 },
+          { name: 'كيك لندن', price: 22 },
+          { name: 'سان سبسيان', price: 25 },
+          { name: 'كنافة نابلسية', price: 20 },
+        ],
+      },
+    ];
+
+    // حالة التطبيق
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let cart = [];
+    let qrInstance = null;
+
+    const STORAGE_KEYS = {
+      phone: 'brioche_twins_phone',
+      customUrl: 'brioche_twins_url',
+      logo: 'brioche_twins_logo',
+    };
+
+    // إظهار إشعار
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // بناء تبويبات الأقسام
+    function renderCategoryTabs() {
+      const container = document.getElementById('category-tabs');
+      const tabs = [{ id: 'all', name: 'الكل', icon: '✨' }, ...MENU_DATA];
+
+      container.innerHTML = tabs.map((tab) => {
+        const active = tab.id === activeCategory;
+        return `
+          <button type="button" data-cat="${tab.id}"
+            class="cat-tab shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+              active
+                ? 'bg-brand-orange text-white shadow-sm'
+                : 'bg-brand-sand text-brand-brown hover:bg-brand-orange/15'
+            }">
+            <span>${tab.icon}</span>
+            <span>${tab.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.cat-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryTabs();
+          renderMenu();
+        });
+      });
+    }
+
+    // بناء بطاقات المنيو
+    function renderMenu() {
+      const container = document.getElementById('menu-sections');
+      const emptyEl = document.getElementById('empty-state');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filteredSections = MENU_DATA
+        .filter((sec) => activeCategory === 'all' || sec.id === activeCategory)
+        .map((sec) => ({
+          ...sec,
+          items: sec.items.filter((item) => item.name.toLowerCase().includes(q)),
+        }))
+        .filter((sec) => sec.items.length > 0);
+
+      if (filteredSections.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      container.innerHTML = filteredSections.map((sec) => `
+        <section>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-2xl">${sec.icon}</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-brand-brown">${sec.name}</h2>
+            <span class="text-xs font-bold bg-brand-sand text-brand-brown/75 px-2.5 py-0.5 rounded-full">${sec.items.length}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${sec.items.map((item, idx) => {
+              const hasSizes = Array.isArray(item.sizes);
+              const priceLabel = hasSizes ? `${item.sizes[0]} - ${item.sizes[1]}` : item.price;
+              return `
+                <div class="bg-white rounded-2xl p-4 border border-brand-sand hover:border-brand-orange/60 transition shadow-xs flex flex-col justify-between gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-brand-brownDark text-sm sm:text-base leading-snug">${item.name}</h3>
+                    <span class="shrink-0 bg-brand-cream text-brand-orangeDark font-extrabold text-sm px-2.5 py-1 rounded-xl border border-brand-sand">
+                      ${priceLabel}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    ${hasSizes ? `
+                      <button type="button" onclick="addToCart('${sec.id}-${idx}', '${item.name} (صغير)', ${item.sizes[0]})"
+                        class="flex-1 py-2 px-2.5 rounded-xl bg-brand-sand hover:bg-brand-orange hover:text-white text-brand-brown text-xs font-bold transition">
+                        + صغير (${item.sizes[0]})
+                      </button>
+                      <button type="button" onclick="addToCart('${sec.id}-${idx}-lg', '${item.name} (كبير)', ${item.sizes[1]})"
+                        class="flex-1 py-2 px-2.5 rounded-xl bg-brand-orange/10 hover:bg-brand-orange hover:text-white text-brand-orangeDark text-xs font-bold transition">
+                        + كبير (${item.sizes[1]})
+                      </button>
+                    ` : `
+                      <button type="button" onclick="addToCart('${sec.id}-${idx}', '${item.name}', ${item.price})"
+                        class="w-full py-2 px-3 rounded-xl bg-brand-cream hover:bg-brand-orange hover:text-white text-brand-brown border border-brand-sand text-xs font-bold transition">
+                        إضافة إلى السلة
+                      </button>
+                    `}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    // إدارة السلة
+    window.addToCart = function(id, name, price) {
+      const existing = cart.find((c) => c.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id, name, price: Number(price), qty: 1 });
+      }
+      renderCart();
+      showToast(`تمت إضافة "${name}" إلى السلة`);
+    };
+
+    window.updateQty = function(id, delta) {
+      const item = cart.find((c) => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) {
+        cart = cart.filter((c) => c.id !== id);
+      }
+      renderCart();
+    };
+
+    function renderCart() {
+      const badge = document.getElementById('cart-badge');
+      const itemsEl = document.getElementById('cart-items');
+      const totalEl = document.getElementById('cart-total');
+      const sendBtn = document.getElementById('send-whatsapp-order-btn');
+
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+      const totalPrice = cart.reduce((s, c) => s + c.price * c.qty, 0);
+
+      badge.textContent = totalQty;
+      totalEl.textContent = totalPrice;
+      sendBtn.disabled = cart.length === 0;
+
+      if (cart.length === 0) {
+        itemsEl.innerHTML = `
+          <div class="text-center py-12 text-brand-brown/60">
+            <p class="text-3xl mb-2">🛒</p>
+            <p class="font-bold text-sm">السلة فارغة حالياً</p>
+          </div>
+        `;
+        return;
+      }
+
+      itemsEl.innerHTML = cart.map((c) => `
+        <div class="flex items-center justify-between gap-3 bg-brand-cream p-3 rounded-2xl border border-brand-sand">
+          <div>
+            <p class="font-bold text-sm text-brand-brown">${c.name}</p>
+            <p class="text-xs text-brand-brown/70">${c.price} × ${c.qty} = <strong>${c.price * c.qty}</strong></p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="updateQty('${c.id}', -1)" class="w-7 h-7 rounded-lg bg-white border border-brand-sand font-bold">-</button>
+            <span class="w-6 text-center text-sm font-extrabold">${c.qty}</span>
+            <button type="button" onclick="updateQty('${c.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-orange text-white font-bold">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // إدارة QR والهاتف
+    function getCleanPhone() {
+      return (localStorage.getItem(STORAGE_KEYS.phone) || '').replace(/[^\d]/g, '');
+    }
+
+    function getMenuUrl() {
+      const saved = (localStorage.getItem(STORAGE_KEYS.customUrl) || '').trim();
+      return saved || window.location.href;
+    }
+
+    function updatePhoneLinks() {
+      const phone = getCleanPhone();
+      const callLink = document.getElementById('call-phone-link');
+      const waLink = document.getElementById('wa-direct-link');
+      const footerDisp = document.getElementById('footer-phone-display');
+
+      if (phone) {
+        callLink.href = `tel:+${phone}`;
+        waLink.href = `https://wa.me/${phone}?text=${encodeURIComponent('مرحباً مقهى بريوش توينز، أود الاستفسار عن المنيو.')}`;
+        footerDisp.textContent = `هاتف / واتساب: +${phone}`;
+      } else {
+        callLink.href = '#';
+        waLink.href = '#';
+        footerDisp.textContent = 'رقم الهاتف غير مضبوط بعد';
+      }
+    }
+
+    function generateQR() {
+      const url = getMenuUrl();
+      const box = document.getElementById('qrcode-box');
+      const preview = document.getElementById('qr-url-preview');
+      box.innerHTML = '';
+      preview.textContent = url;
+
+      try {
+        qrInstance = new QRCode(box, {
+          text: url,
+          width: 190,
+          height: 190,
+          colorDark: '#472108',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      } catch (err) {
+        box.innerHTML = '<p class="text-xs text-red-600 p-4">تعذر توليد رمز QR</p>';
+      }
+    }
+
+    // إرسال الطلب عبر واتساب
+    document.getElementById('send-whatsapp-order-btn').addEventListener('click', () => {
+      if (cart.length === 0) return;
+      const phone = getCleanPhone();
+      const lines = cart.map((c) => `• ${c.name} (${c.qty}) — ${c.price * c.qty}`);
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const message = `مرحباً مقهى بريوش توينز 🥐\nطلب جديد:\n${lines.join('\n')}\nالإجمالي: ${total}`;
+
+      if (!phone) {
+        showToast('يرجى إدخال رقم هاتف المقهى أولاً من نافذة QR والهاتف');
+        document.getElementById('qr-modal').classList.remove('hidden');
+        return;
+      }
+
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+    });
+
+    // أحداث النوافذ والبحث والشعار
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderMenu();
+    });
+
+    document.getElementById('open-qr-btn').addEventListener('click', () => {
+      document.getElementById('custom-url-input').value = localStorage.getItem(STORAGE_KEYS.customUrl) || '';
+      document.getElementById('phone-input').value = localStorage.getItem(STORAGE_KEYS.phone) || '';
+      generateQR();
+      document.getElementById('qr-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-qr-btn').addEventListener('click', () => {
+      document.getElementById('qr-modal').classList.add('hidden');
+    });
+
+    document.getElementById('save-qr-settings-btn').addEventListener('click', () => {
+      const urlVal = document.getElementById('custom-url-input').value.trim();
+      const phoneVal = document.getElementById('phone-input').value.replace(/[^\d]/g, '');
+
+      if (urlVal) localStorage.setItem(STORAGE_KEYS.customUrl, urlVal);
+      else localStorage.removeItem(STORAGE_KEYS.customUrl);
+
+      if (phoneVal) localStorage.setItem(STORAGE_KEYS.phone, phoneVal);
+      else localStorage.removeItem(STORAGE_KEYS.phone);
+
+      updatePhoneLinks();
+      generateQR();
+      showToast('تم حفظ الإعدادات وتحديث رمز QR');
+    });
+
+    document.getElementById('copy-link-btn').addEventListener('click', () => {
+      const temp = document.createElement('input');
+      temp.value = getMenuUrl();
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('تم نسخ رابط المنيو');
+    });
+
+    document.getElementById('download-qr-btn').addEventListener('click', () => {
+      const canvas = document.querySelector('#qrcode-box canvas');
+      const img = document.querySelector('#qrcode-box img');
+      const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'brioche-twins-qr.png';
+      a.click();
+      showToast('تم تحميل صورة QR');
+    });
+
+    document.getElementById('print-qr-btn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('open-cart-btn').addEventListener('click', () => {
+      document.getElementById('cart-drawer').classList.remove('hidden');
+    });
+
+    document.getElementById('close-cart-btn').addEventListener('click', () => {
+      document.getElementById('cart-drawer').classList.add('hidden');
+    });
+
+    // رفع شعار مخصص
+    document.getElementById('logo-upload').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.logo, reader.result);
+          applyCustomLogo(reader.result);
+          showToast('تم تحديث شعار المقهى');
+        } catch {
+          showToast('حجم الصورة كبير جداً للحفظ');
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function applyCustomLogo(dataUrl) {
+      if (!dataUrl) return;
+      const img = document.getElementById('custom-logo-img');
+      const svg = document.getElementById('default-logo-svg');
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+      svg.classList.add('hidden');
+    }
+
+    // تهيئة أولية
+    renderCategoryTabs();
+    renderMenu();
+    renderCart();
+    updatePhoneLinks();
+    applyCustomLogo(localStorage.getItem(STORAGE_KEYS.logo));
+  </script>
+</body>
+</html>
+```
